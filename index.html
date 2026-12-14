@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14171a">
+<title>RCTN</title>
+<style>
+@font-face { font-family: Baloo; src: url("TemplateData/BalooBhaijaan2.ttf"); font-display: swap; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #14171a; overflow: hidden; font-family: Baloo, sans-serif; color: #e9e4d4;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+#game { position: fixed; inset: 0; display: none; }
+#unity-canvas { width: 100%; height: 100%; display: block; background: #1d2124; touch-action: none; outline: none; }
+
+/* start page */
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: linear-gradient(rgba(10,12,14,.35), rgba(10,12,14,.75)), url("TemplateData/bg.jpg") center / cover no-repeat; padding: 4vh 4vw; }
+#logo { width: min(70vw, 620px, 95vh); max-height: 24vh; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+#question { font-size: clamp(20px, 3.4vmin, 34px); text-shadow: 0 2px 6px #000; margin: 0; }
+#choices { display: flex; gap: 3vw; flex-wrap: wrap; justify-content: center; }
+.choice { width: clamp(150px, 30vmin, 260px); aspect-ratio: 260 / 300; border: 0; cursor: pointer; color: #f3ecd6; font-family: inherit;
+  background: url("TemplateData/card_t3.png") center / 100% 100% no-repeat; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 1.2vmin; padding: 4% 8% 10%; transition: transform .15s, filter .15s; filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); }
+.choice:hover, .choice:focus-visible { transform: translateY(-4px) scale(1.03); filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)) brightness(1.08); }
+.choice.suggested { background-image: url("TemplateData/card_t4.png"); }
+.choice svg { width: 46%; height: auto; }
+.choice b { font-size: clamp(22px, 3.6vmin, 34px); }
+.choice small { font-size: clamp(13px, 1.9vmin, 17px); opacity: .85; line-height: 1.35; }
+#note { font-size: clamp(12px, 1.8vmin, 15px); opacity: .7; margin: 0; text-align: center; }
+
+/* loading */
+#loading { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh;
+  background: linear-gradient(rgba(10,12,14,.55), rgba(10,12,14,.85)), url("TemplateData/bg.jpg") center / cover no-repeat; }
+#loading img { width: min(60vw, 520px); max-height: 30vh; object-fit: contain; }
+#bar { width: min(70vw, 520px); height: 18px; border-radius: 9px; background: #2a2f33; border: 2px solid #4a4f4c; overflow: hidden; }
+#fill { height: 100%; width: 0; background: linear-gradient(90deg, #6f9a52, #a9d17b); transition: width .2s; }
+#loadtext { font-size: clamp(16px, 2.6vmin, 22px); }
+
+/* rotate the phone */
+#rotate { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: #14171a; z-index: 30; text-align: center; padding: 8vw; font-size: 22px; }
+#rotate svg { width: 110px; animation: tilt 1.8s ease-in-out infinite; }
+@keyframes tilt { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* touch controls */
+#touch { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 10; }
+.tbtn { position: absolute; pointer-events: auto; transition: opacity .2s; border: 0; color: #f3ecd6; font-family: inherit; touch-action: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 2px 4px #000;
+  background: radial-gradient(circle at 50% 40%, rgba(70,80,70,.88), rgba(28,32,30,.88)); border: 3px solid rgba(190,200,170,.55);
+  box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.tbtn:active, .tbtn.on { transform: scale(.92); filter: brightness(1.3); }
+#bNecro { width: 26vmin; height: 26vmin; max-width: 150px; max-height: 150px; border-radius: 50%;
+  right: calc(3vmin + env(safe-area-inset-right)); bottom: calc(4vmin + env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 40%, rgba(96,140,80,.92), rgba(34,56,30,.92)); border-color: rgba(190,235,160,.75); }
+#bNecro img { width: 58%; pointer-events: none; }
+#bNecro span { font-size: clamp(14px, 3.4vmin, 20px); margin-top: -4%; }
+#bUp { width: 16vmin; height: 16vmin; max-width: 92px; max-height: 92px; border-radius: 50%; font-size: clamp(12px, 2.6vmin, 15px); line-height: 1.15;
+  right: calc(3vmin + env(safe-area-inset-right)); bottom: calc(33vmin + env(safe-area-inset-bottom)); text-align: center; }
+#bPause { width: 12vmin; height: 12vmin; max-width: 64px; max-height: 64px; border-radius: 14px;
+  left: calc(2vmin + env(safe-area-inset-left)); bottom: calc(3vmin + env(safe-area-inset-bottom)); }
+#bPause svg { width: 46%; }
+.hide { opacity: 0 !important; pointer-events: none !important; }
+#tip { position: absolute; left: 50%; bottom: 6vmin; transform: translateX(-50%); background: rgba(14,16,18,.82); border: 2px solid rgba(190,200,170,.4);
+  border-radius: 14px; padding: 8px 16px; font-size: clamp(13px, 2.8vmin, 18px); text-align: center; line-height: 1.5; transition: opacity .6s; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div id="start">
+  <img id="logo" src="TemplateData/logo.png" alt="انقر يمين لإحياء الموتى">
+  <p id="question">وين بتلعب؟</p>
+  <div id="choices">
+    <button class="choice" id="pc" type="button">
+      <svg viewBox="0 0 64 52" fill="none" stroke="#e9e4d4" stroke-width="3.5" stroke-linejoin="round"><rect x="4" y="4" width="56" height="34" rx="4"/><path d="M24 48h16M32 38v10"/></svg>
+      <b>كمبيوتر</b><small>ماوس وكيبورد</small>
+    </button>
+    <button class="choice" id="mobile" type="button">
+      <svg viewBox="0 0 64 52" fill="none" stroke="#e9e4d4" stroke-width="3.5" stroke-linejoin="round"><rect x="6" y="12" width="52" height="30" rx="6"/><circle cx="51" cy="27" r="2.5" fill="#e9e4d4"/></svg>
+      <b>جوال</b><small>لمس، والشاشة بالعرض</small>
+    </button>
+  </div>
+  <p id="note">التحكم ينضبط على حسب اختيارك</p>
+</div>
+
+<div id="loading">
+  <img src="TemplateData/logo.png" alt="">
+  <div id="bar"><div id="fill"></div></div>
+  <div id="loadtext">جاري التحميل…</div>
+</div>
+
+<div id="rotate">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#e9e4d4" stroke-width="3.5" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="5"/><circle cx="32" cy="50" r="2" fill="#e9e4d4"/></svg>
+  <div>لف جوالك بالعرض عشان تلعب</div>
+</div>
+
+<div id="game"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+
+<div id="touch">
+  <button class="tbtn hide" id="bNecro" type="button" aria-label="إحياء الموتى"><img src="TemplateData/c_bones.png" alt=""><span>إحياء</span></button>
+  <button class="tbtn hide" id="bUp" type="button" aria-label="تطوير القلعة">تطوير<br>القلعة</button>
+  <button class="tbtn hide" id="bPause" type="button" aria-label="إيقاف مؤقت">
+    <svg viewBox="0 0 24 24" fill="#e9e4d4"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>
+  </button>
+  <div id="tip" class="hide">اسحب بإصبعك عشان تحرك جيشك • زر «إحياء» أو لمسة بإصبعين لإحياء الموتى</div>
+</div>
+
+<script>
+(function () {
+  var isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia("(pointer: coarse)").matches);
+  document.getElementById(isPhone ? "mobile" : "pc").classList.add("suggested");
+  var unity = null, mode = null;
+
+  var tipShown = false;
+  // flags from the game: 1 = playing, 2 = the castle can be upgraded now
+  window.rctnState = function (f) {
+    if (mode !== "mobile") return;
+    var playing = (f & 1) !== 0;
+    document.getElementById("bNecro").classList.toggle("hide", !playing);
+    document.getElementById("bPause").classList.toggle("hide", !playing);
+    document.getElementById("bUp").classList.toggle("hide", (f & 2) === 0);
+    if (playing && !tipShown) {
+      tipShown = true;
+      var tip = document.getElementById("tip"); tip.classList.remove("hide");
+      setTimeout(function () { tip.classList.add("hide"); }, 9000);
+    }
+  };
+
+  function send(method, arg) { if (unity) try { unity.SendMessage("RCTNMod", method, arg); } catch (e) {} }
+  function key(k) { send("WebKey", k); }
+
+  function checkRotate() {
+    if (mode !== "mobile") return;
+    var portrait = window.innerHeight > window.innerWidth;
+    document.getElementById("rotate").style.display = portrait ? "flex" : "none";
+  }
+
+  function start(m) {
+    mode = m;
+    try { localStorage.setItem("rctn_device", m); } catch (e) {}
+    document.getElementById("start").style.display = "none";
+    document.getElementById("loading").style.display = "flex";
+    document.getElementById("game").style.display = "block";
+    if (m === "mobile") {
+      var el = document.documentElement;
+      var fs = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fs) { try { var p = fs.call(el); if (p && p.then) p.then(function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); }).catch(function () {}); } catch (e) {} }
+      window.addEventListener("resize", checkRotate); window.addEventListener("orientationchange", checkRotate); checkRotate();
+    }
+    load();
+  }
+  document.getElementById("pc").onclick = function () { start("pc"); };
+  document.getElementById("mobile").onclick = function () { start("mobile"); };
+
+  function load() {
+    var canvas = document.getElementById("unity-canvas");
+    var config = {
+      dataUrl: "Build/web_build.data.unityweb",
+      frameworkUrl: "Build/web_build.framework.js.unityweb",
+      codeUrl: "Build/web_build.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Juicy Beast Studio",
+      productName: "RCTN",
+      productVersion: "1.0",
+      devicePixelRatio: mode === "mobile" ? Math.min(window.devicePixelRatio || 1, 1.5) : undefined
+    };
+    var script = document.createElement("script");
+    script.src = "Build/web_build.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) {
+        document.getElementById("fill").style.width = Math.round(p * 100) + "%";
+        document.getElementById("loadtext").textContent = "جاري التحميل… " + Math.round(p * 100) + "%";
+      }).then(function (inst) {
+        unity = inst;
+        if (/[?&]debug/.test(location.search)) window.rctnUnity = inst;
+        document.getElementById("loading").style.display = "none";
+        send("WebDevice", mode);
+        if (mode === "mobile") setupTouch(canvas); else canvas.focus();
+      }).catch(function (err) {
+        document.getElementById("loadtext").textContent = "صار خطأ في التحميل: " + err;
+      });
+    };
+    document.body.appendChild(script);
+  }
+
+  function setupTouch(canvas) {
+    var t = document.getElementById("touch");
+    t.style.display = "block";
+    function hold(id, k) {
+      var b = document.getElementById(id);
+      b.addEventListener("touchstart", function (e) { e.preventDefault(); e.stopPropagation(); b.classList.add("on"); key(k); if (navigator.vibrate) navigator.vibrate(15); }, { passive: false });
+      b.addEventListener("touchend", function (e) { e.preventDefault(); b.classList.remove("on"); }, { passive: false });
+      b.addEventListener("click", function (e) { e.preventDefault(); key(k); });
+    }
+    hold("bNecro", "Mouse1");
+    hold("bUp", "E");
+    hold("bPause", "Escape");
+    // a tap with two fingers on the game also raises the dead
+    canvas.addEventListener("touchstart", function (e) { if (e.touches.length === 2) key("Mouse1"); }, { passive: true });
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+  }
+})();
+</script>
+</body>
+</html>
